@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  AGENT
+  ADMIN
+}
+
+model User {
+  id           Int           @id @default(autoincrement())
+  name         String
+  email        String        @unique
+  role         UserRole      @default(AGENT)
+  createdAt    DateTime      @default(now())
+  decisions    Decision[]
+  auditEvents  AuditEvent[]
+}
+
+model Ticket {
+  id             Int             @id @default(autoincrement())
+  subject        String
+  description    String
+  customerEmail  String?
+  status         String          @default("NEW")
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  aiSuggestions  AISuggestion[]
+  decisions      Decision[]
+  auditEvents    AuditEvent[]
+}
+
+model AISuggestion {
+  id          Int      @id @default(autoincrement())
+  ticketId    Int
+  category    String
+  priority    String
+  owner       String
+  draftReply  String
+  createdAt   DateTime @default(now())
+  ticket      Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+}
+
+model Decision {
+  id             Int       @id @default(autoincrement())
+  ticketId       Int
+  approvedById   Int?
+  approvedBy     String
+  finalCategory  String
+  finalPriority  String
+  finalOwner     String
+  finalReply     String
+  approvedAt     DateTime  @default(now())
+  ticket         Ticket    @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  user           User?     @relation(fields: [approvedById], references: [id])
+}
+
+model AuditEvent {
+  id          Int      @id @default(autoincrement())
+  ticketId    Int
+  actorType   String
+  actorId     String?
+  eventType   String
+  payload     String
+  createdAt   DateTime @default(now())
+  ticket      Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  user        User?    @relation(fields: [actorId], references: [email])
+}
